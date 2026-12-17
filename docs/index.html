@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DAIR: Spatially Resolved Priors for All-in-One Image Restoration</title>
+<meta name="claude:search" content="Academic project page for the DAIR image restoration paper. Visitors drag a before/after slider across low-light, haze, snow and rain examples, read the key finding with a small bar chart, see the method diagram and switch between two results tables. Light paper-style layout with a heat-map gradient accent; a research paper website.">
+<meta name="description" content="DAIR (AAAI 2027): all-in-one image restoration conditioned on a spatially resolved degradation prior. One model for low-light, haze, noise, snow, blur and rain, with no task label at inference.">
+<meta property="og:title" content="DAIR: Spatially Resolved Priors for All-in-One Image Restoration">
+<meta property="og:description" content="One model for six degradations and their mixtures, conditioned on where the corruption is. AAAI 2027.">
+<meta property="og:image" content="assets/teaser.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Light "print" ground. The recurring motif is the degradation-map heat ramp (indigo to amber),
+   used for the title glow, the which/where/what pathway marks and the accent. */
+:root {
+  --bg: #f7f6f2; --bg-2: #efede7; --surface: #ffffff; --line: #dedad0;
+  --fg: #16151f; --muted: #5d5a6b; --accent: #c2410c; --accent-ink: #ffffff;
+  --which: #b42318; --which-bg: #fde7e4;
+  --where: #1d7a3f; --where-bg: #e2f4e8;
+  --what: #3b3fa8; --what-bg: #e6e7fa;
+  --bar: #3b3fa8; --bar-hi: #c2410c; --bar-mute: #b9b6c4;
+  --heat-0: #1b0c41; --heat-1: #4a0c6b; --heat-2: #a52c60; --heat-3: #ed6925; --heat-4: #f7d13d;
+  --f-display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #100f17; --bg-2: #17161f; --surface: #1d1c27; --line: #2d2b3a;
+    --fg: #ecebf2; --muted: #a29fb3; --accent: #f08a4b; --accent-ink: #1a0d04;
+    --which: #f19a8f; --which-bg: #3a1a18; --where: #7fd19c; --where-bg: #132a1c; --what: #a9acf5; --what-bg: #1f2046;
+    --bar: #8e92ee; --bar-hi: #f08a4b; --bar-mute: #4a4859;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--f-body); -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code { font-family: var(--f-mono); font-size: 0.88em; }
+.wrap { max-width: 1120px; margin: 0 auto;
+  padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.1; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font: 500 0.74rem/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.lede { color: var(--muted); max-width: 64ch; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* top bar */
+.topbar { position: sticky; top: 0; z-index: 9; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+.topbar .wrap { display: flex; align-items: center; gap: 18px; height: 56px; }
+.brand { font: 700 1.1rem/1 var(--f-display); text-decoration: none; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.brand-mark { width: 18px; height: 18px; border-radius: 4px; background: linear-gradient(135deg, var(--heat-1), var(--heat-2) 40%, var(--heat-3) 75%, var(--heat-4)); }
+.nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.nav a { padding: 8px 10px; text-decoration: none; color: var(--muted); font-weight: 500; font-size: 0.92rem; white-space: nowrap; border-radius: 6px; }
+.nav a:hover { color: var(--fg); background: var(--bg-2); }
+.topbar .gh { margin-left: auto; flex-shrink: 0; }
+@media (max-width: 640px) { .nav { display: none; } }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 0.93rem;
+  text-decoration: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; font-family: var(--f-body); }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.btn.sm { padding: 6px 10px; font-size: 0.82rem; }
+.btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+
+section.block { padding-block: 84px 0; scroll-margin-top: 64px; }
+.sec-head { display: grid; gap: 10px; margin-bottom: 28px; }
+
+/* hero */
+.hero { padding-block: 52px 8px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 48px; align-items: center; }
+@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; gap: 30px; } }
+.hero-text { display: grid; gap: 20px; min-width: 0; }
+.venue { display: inline-flex; gap: 10px; align-items: center; width: fit-content; font: 500 0.78rem/1 var(--f-mono); color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; background: var(--surface); }
+.venue b { color: var(--fg); font-weight: 500; }
+.hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); font-weight: 700; letter-spacing: -0.025em; }
+.hero h1 .glow { background: linear-gradient(90deg, var(--heat-1), var(--heat-2) 45%, var(--heat-3) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero .lede { font-size: 1.08rem; }
+.authors { display: grid; gap: 4px; font-size: 0.95rem; }
+.authors .names { font-weight: 500; }
+.authors sup { color: var(--muted); font-size: 0.7em; }
+.authors .aff { color: var(--muted); font-size: 0.86rem; }
+
+/* compare slider */
+.demo { display: grid; gap: 12px; min-width: 0; }
+.compare { position: relative; aspect-ratio: 1 / 1; border-radius: var(--r); overflow: hidden; background: #000; --pos: 50%; user-select: none;
+  box-shadow: 0 30px 70px -36px rgba(20, 10, 40, .55); }
+.compare .layer { position: absolute; inset: 0; }
+.compare .layer img { width: 100%; height: 100%; object-fit: cover; }
+.compare .in { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.compare .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; background: #fff; transform: translateX(-1px); pointer-events: none; }
+.compare .handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%);
+  border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-5 6 5 6M15 6l5 6-5 6'/%3E%3C/svg%3E");
+  background-size: 18px; background-repeat: no-repeat; background-position: center; }
+.compare .tag { position: absolute; top: 10px; font: 500 0.68rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase;
+  background: rgba(0,0,0,.62); color: #fff; padding: 6px 8px; border-radius: 5px; pointer-events: none; }
+.compare .tag.l { left: 10px; } .compare .tag.r { right: 10px; }
+.compare input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.compare:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 0.84rem/1 var(--f-body); padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.hint { font: 0.76rem/1.4 var(--f-mono); color: var(--muted); }
+
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 48px; }
+.stat { padding: 20px 14px 18px; display: grid; gap: 4px; align-content: start; }
+.stat:first-child { padding-left: 0; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat .v { font: 700 clamp(1.4rem, 2.4vw, 1.9rem)/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.stat .k { color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
+@media (max-width: 820px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat, .stat + .stat { padding: 16px 12px 14px 0; border-left: 0; border-top: 1px solid var(--line); }
+  .stat:nth-child(even) { padding-left: 12px; border-left: 1px solid var(--line); }
+  .stat:nth-child(-n+2) { border-top: 0; }
+}
+
+/* figures */
+.figure { margin: 0; display: grid; gap: 10px; min-width: 0; }
+.figure .print { background: #fff; border-radius: var(--r); padding: clamp(8px, 2vw, 16px); border: 1px solid var(--line); overflow: hidden; }
+.figure .print img { width: 100%; height: auto; }
+.figure figcaption { font-size: 0.86rem; color: var(--muted); max-width: 90ch; }
+.figure figcaption b { color: var(--fg); font-weight: 600; }
+
+/* finding: bar chart */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+.prose { display: grid; gap: 14px; color: var(--fg); }
+.prose p { max-width: 62ch; }
+.prose .muted { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.chart-title { font-weight: 600; font-size: 0.95rem; }
+.chart-sub { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+.bars { display: grid; gap: 10px; position: relative; margin-top: 14px; }
+.bar-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 52px; gap: 10px; align-items: center; font-size: 0.86rem; }
+@media (max-width: 480px) { .bar-row { grid-template-columns: 112px minmax(0, 1fr) 46px; font-size: 0.8rem; } }
+.bar-row .lab { color: var(--muted); line-height: 1.25; }
+.bar-row .lab b { color: var(--fg); font-weight: 600; }
+.bar-track { position: relative; height: 22px; }
+.bar-fill { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 0 4px 4px 0; background: var(--bar); }
+.bar-row.hi .bar-fill { background: var(--bar-hi); }
+.bar-row.mute .bar-fill { background: var(--bar-mute); }
+.bar-row .val { font: 500 0.84rem/1 var(--f-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.bar-row:hover .bar-fill { filter: brightness(1.12); }
+.ref { position: absolute; top: -4px; bottom: -4px; border-left: 1.5px dashed var(--muted); pointer-events: none; }
+.ref span { position: absolute; top: -18px; right: 5px; font: 0.7rem/1 var(--f-mono); color: var(--muted); white-space: nowrap; }
+.axis { display: grid; grid-template-columns: 150px minmax(0, 1fr) 52px; gap: 10px; font: 0.7rem/1 var(--f-mono); color: var(--muted); }
+@media (max-width: 480px) { .axis { grid-template-columns: 112px minmax(0, 1fr) 46px; } }
+.axis .ticks { display: flex; justify-content: space-between; }
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 0.8rem; padding: 6px 9px; border-radius: 6px; max-width: 240px; }
+
+/* pathways */
+.paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+@media (max-width: 820px) { .paths { grid-template-columns: 1fr; } }
+.path { border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); padding: 18px; display: grid; gap: 8px; align-content: start; }
+.path .pill { width: fit-content; font: 600 0.78rem/1 var(--f-mono); padding: 6px 9px; border-radius: 5px; }
+.path.which .pill { color: var(--which); background: var(--which-bg); }
+.path.where .pill { color: var(--where); background: var(--where-bg); }
+.path.what .pill { color: var(--what); background: var(--what-bg); }
+.path p { color: var(--muted); font-size: 0.92rem; }
+
+/* tables */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; background: var(--bg-2); flex-wrap: wrap; margin-bottom: 14px; }
+.seg button { font: 500 0.86rem/1 var(--f-body); padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+thead th { font: 600 0.78rem/1.2 var(--f-body); color: var(--muted); background: var(--bg-2); }
+tbody tr:last-child td { border-bottom: 0; }
+tr.ours td { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); font-weight: 600; }
+td.best { color: var(--accent); font-weight: 700; }
+tr.delta td { color: var(--muted); font: 0.8rem var(--f-mono); }
+.tbl-note { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
+
+/* bibtex + footer */
+.bib { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.bib pre { margin: 0; padding: 20px; overflow-x: auto; font: 0.84rem/1.6 var(--f-mono); }
+.bib .btn { position: absolute; top: 10px; right: 10px; }
+footer { margin-top: 96px; padding-block: 28px calc(36px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); color: var(--muted); font-size: 0.86rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>DAIR</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#finding">Finding</a><a href="#method">Method</a><a href="#results">Results</a><a href="#abstract">Abstract</a><a href="#citation">Citation</a>
+    </nav>
+    <a class="btn sm gh" href="https://github.com/sharif-apu/DAIR">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+      Code</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-text">
+          <span class="venue"><b>AAAI 2027</b> · All-in-one image restoration</span>
+          <h1>Spatially Resolved Priors for <span class="glow">All-in-One Image Restoration</span></h1>
+          <div class="authors">
+            <div class="names">S M A Sharif<sup>1</sup>, Abdur Rehman<sup>1</sup>, Fayaz Ali Dharejo<sup>2</sup>, Radu Timofte<sup>2</sup>, Rizwan Ali Naqvi<sup>3</sup></div>
+            <div class="aff"><sup>1</sup>Opt-AI Inc. · <sup>2</sup>University of Würzburg · <sup>3</sup>Sejong University</div>
+          </div>
+          <p class="lede">Most all-in-one restoration models summarize the degradation as one global code: they know <em>what</em> the corruption is, not <em>where</em> it is. DAIR infers a dense degradation prior from the input and uses it at every stage of restoration. One model handles low-light, haze, noise, snow, blur, rain and their mixtures, with no task label at inference.</p>
+          <div class="ctas">
+            <a class="btn primary" href="https://arxiv.org/abs/2509.17792">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+              Paper</a>
+            <a class="btn" href="https://github.com/sharif-apu/DAIR">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+              Code</a>
+            <a class="btn" href="https://github.com/sharif-apu/DAIR/releases">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Weights</a>
+            <a class="btn" href="#citation">BibTeX</a>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="compare" id="demo-compare"></div>
+          <div class="chips" role="group" aria-label="Choose a degradation">
+            <button class="chip" data-k="lowlight" aria-pressed="true">Low-light</button>
+            <button class="chip" data-k="haze" aria-pressed="false">Haze</button>
+            <button class="chip" data-k="snow" aria-pressed="false">Snow</button>
+            <button class="chip" data-k="rain" aria-pressed="false">Rain</button>
+          </div>
+          <p class="hint">Drag to compare. All four outputs come from the same released 6D model, run at 512×512.</p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="v">28.15 dB</span><span class="k">average PSNR over six degradations</span></div>
+        <div class="stat"><span class="v">+1.34 dB</span><span class="k">over the strongest tested baseline</span></div>
+        <div class="stat"><span class="v">16.39M</span><span class="k">parameters, 43.76 GFLOPs at 256×256</span></div>
+        <div class="stat"><span class="v">+1.47 dB</span><span class="k">on held-out degradation mixtures</span></div>
+        <div class="stat"><span class="v">+4.0 AP</span><span class="k">object detection (AP50:95) over PromptIR</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="finding">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Finding</span>
+        <h2>Where the prior is applied matters, not only what it encodes</h2>
+      </div>
+      <figure class="figure">
+        <div class="print"><img src="assets/teaser.jpg" alt="Left: a snow and a rain image with global, sparse and dense priors shown as heatmaps; the global prior is flat while the dense prior follows the corruption. Middle: PSNR rises from global to dense priors and the dense prior beats a ground-truth label. Right: DAIR uses a dense prior in place of global cues." loading="lazy" width="1530" height="529"></div>
+        <figcaption><b>Figure 1.</b> Global pooling flattens the prior into a near-uniform map (degradation collapse). A dense prior keeps the spatial structure of the corruption and restores better.</figcaption>
+      </figure>
+
+      <div class="split" style="margin-top: 32px;">
+        <div class="prose">
+          <p>Under the same prior encoder and restoration backbone, we change only the spatial granularity of the condition. Keeping the prior at full resolution, aligned with the image, raises the four-task average from <b>23.52</b> to <b>26.90 dB</b>. Shuffling the same prior spatially drops it to <b>22.10 dB</b>, below the global version.</p>
+          <p>A ground-truth task label applied globally reaches only 25.53 dB. Telling the model <em>which</em> degradation is present is not enough; it also needs to know <em>where</em>.</p>
+          <p class="muted">Separation still matters: stronger discriminative supervision improves both seen tasks and unseen degradations. Spatial granularity is a complementary factor, not a replacement.</p>
+        </div>
+        <div class="card" role="figure" aria-labelledby="ladder-title">
+          <div>
+            <div class="chart-title" id="ladder-title">Four-task average PSNR by spatial granularity of the prior</div>
+            <div class="chart-sub">Same backbone and prior encoder; from Table 2 of the paper</div>
+          </div>
+          <div class="bars" id="ladder"></div>
+          <div class="axis" aria-hidden="true"><span></span><span class="ticks"><span>20</span><span>22</span><span>24</span><span>26</span><span>28 dB</span></span><span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="method">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Method</span>
+        <h2>A Structured Degradation Prior that tells the network which, where and what</h2>
+        <p class="lede">The SDP is a variational encoder pre-trained once on degraded images (self-reconstruction, KL regularization and supervised contrastive separation), then frozen. Its multi-scale features and global descriptor drive three pathways in the restoration network.</p>
+      </div>
+      <figure class="figure">
+        <div class="print"><img src="assets/framework.jpg" alt="DAIR framework diagram: (a) SDP encoder and self-reconstruction decoder; (b) restoration network with luminance and chrominance encoders, fusion and gated decoder; (c) which: encoding; (d) where: degradation map; (e) what: fusion; (f) gated fusion" loading="lazy" width="1548" height="962"></div>
+        <figcaption><b>Figure 2.</b> (a) SDP. (b) Restoration network. (c) Encoding (which). (d) Degradation map (where). (e) Fusion (what). (f) Gated fusion decoder.</figcaption>
+      </figure>
+      <div class="paths">
+        <div class="path which"><span class="pill">Which</span><h3>Dense prior encoding</h3><p>The SDP modulates attention in decoupled luminance and chrominance encoders, selecting which structural and color features to keep.</p></div>
+        <div class="path where"><span class="pill">Where</span><h3>Degradation maps</h3><p>Per-scale maps, sharpened with frequency features, localize the corruption and gate the decoder at each resolution.</p></div>
+        <div class="path what"><span class="pill">What</span><h3>Prior-driven fusion</h3><p>The SDP descriptor sets a learned scale and shift on the fused features, steering what content to reconstruct.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="results">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Results</span>
+        <h2>One model, six degradations and their mixtures</h2>
+      </div>
+      <figure class="figure">
+        <div class="print"><img src="assets/qualitative.jpg" alt="Qualitative comparison: low-light, rain and low-light plus haze plus snow inputs restored by AdaIR, PromptIR, R2R and DAIR next to the reference, with PSNR and SSIM per image" loading="lazy" width="1555" height="621"></div>
+        <figcaption><b>Figure 3.</b> Single and compound degradations, PSNR / SSIM per image. DAIR removes the corruption with fewer artifacts and less over-smoothing.</figcaption>
+      </figure>
+
+      <div style="margin-top: 36px;">
+        <div class="seg" role="group" aria-label="Choose a benchmark">
+          <button data-t="t6" aria-pressed="true">Six degradations (6D)</button>
+          <button data-t="t5" aria-pressed="false">Compound (5D)</button>
+        </div>
+        <div class="tbl-wrap" id="t6">
+          <table>
+            <caption class="sr-only" style="position:absolute;left:-9999px;">PSNR in dB on six degradation tasks</caption>
+            <thead><tr><th>Method</th><th>Params (M)</th><th>Low-light</th><th>Dehazing</th><th>Denoising</th><th>Desnowing</th><th>Deblurring</th><th>Deraining</th><th>Average</th></tr></thead>
+            <tbody>
+              <tr><td>Uformer</td><td>20.63</td><td>12.10</td><td>29.15</td><td>27.55</td><td>24.80</td><td>23.67</td><td>28.74</td><td>24.34</td></tr>
+              <tr><td>Restormer</td><td>26.13</td><td>15.33</td><td>28.51</td><td>20.41</td><td>22.98</td><td>25.41</td><td>25.99</td><td>23.10</td></tr>
+              <tr><td>AirNet</td><td>8.93</td><td>8.87</td><td>25.92</td><td>28.87</td><td>19.08</td><td>22.81</td><td>24.92</td><td>21.75</td></tr>
+              <tr><td>ADAIR</td><td>28.78</td><td>12.76</td><td>30.15</td><td>28.65</td><td>25.86</td><td>25.14</td><td>29.56</td><td>25.35</td></tr>
+              <tr><td>PromptIR</td><td>35.59</td><td>14.73</td><td>30.41</td><td>23.96</td><td>27.08</td><td>26.04</td><td>30.01</td><td>25.37</td></tr>
+              <tr><td>InstructIR</td><td>16.00</td><td>15.21</td><td>30.25</td><td>28.80</td><td>25.76</td><td>24.17</td><td>30.05</td><td>25.70</td></tr>
+              <tr><td>DiffUIR</td><td>36.26</td><td>10.76</td><td>30.05</td><td>20.25</td><td>20.39</td><td>25.03</td><td>27.46</td><td>22.32</td></tr>
+              <tr><td>DFPIR</td><td>31.07</td><td>14.84</td><td>28.29</td><td>27.78</td><td>21.74</td><td>26.10</td><td>28.02</td><td>24.46</td></tr>
+              <tr><td>R2R</td><td>19.72</td><td>14.46</td><td>29.09</td><td>28.90</td><td>30.86</td><td class="best">27.37</td><td>30.15</td><td>26.81</td></tr>
+              <tr class="ours"><td>DAIR (ours)</td><td>16.39</td><td class="best">16.87</td><td class="best">34.08</td><td class="best">29.12</td><td class="best">31.50</td><td>26.82</td><td class="best">30.51</td><td class="best">28.15</td></tr>
+              <tr class="delta"><td>Δ vs. best baseline</td><td></td><td>+1.54</td><td>+3.67</td><td>+0.22</td><td>+0.64</td><td>−0.55</td><td>+0.36</td><td>+1.34</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tbl-wrap" id="t5" hidden>
+          <table>
+            <thead><tr><th>Method</th><th>Haze + Rain</th><th>Low + Haze</th><th>Low + Snow</th><th>Low + Haze + Rain</th><th>Low + Haze + Snow</th><th>Average</th></tr></thead>
+            <tbody>
+              <tr><td>Uformer</td><td>22.49</td><td>21.37</td><td>20.31</td><td>20.61</td><td>18.64</td><td>20.68</td></tr>
+              <tr><td>Restormer</td><td>23.57</td><td>21.44</td><td>19.97</td><td>20.53</td><td>18.46</td><td>20.79</td></tr>
+              <tr><td>AIRNet</td><td>18.58</td><td>11.73</td><td>13.76</td><td>13.58</td><td>12.87</td><td>14.10</td></tr>
+              <tr><td>ADAIR</td><td>23.51</td><td>22.78</td><td>21.35</td><td>21.06</td><td>20.46</td><td>21.83</td></tr>
+              <tr><td>PromptIR</td><td>21.78</td><td>20.63</td><td>20.74</td><td>19.83</td><td>18.42</td><td>20.28</td></tr>
+              <tr><td>DiffUIR</td><td>18.42</td><td>14.28</td><td>12.60</td><td>15.79</td><td>15.33</td><td>15.28</td></tr>
+              <tr><td>OneRestore</td><td>14.27</td><td>17.23</td><td class="best">24.10</td><td>19.60</td><td>19.54</td><td>18.95</td></tr>
+              <tr><td>DFPIR</td><td>20.81</td><td>19.01</td><td>19.70</td><td>18.82</td><td>15.58</td><td>18.78</td></tr>
+              <tr><td>R2R</td><td>17.23</td><td>22.56</td><td>20.46</td><td class="best">22.20</td><td>20.27</td><td>20.54</td></tr>
+              <tr class="ours"><td>DAIR (ours)</td><td class="best">25.25</td><td class="best">23.15</td><td>21.79</td><td>22.03</td><td class="best">20.81</td><td class="best">22.61</td></tr>
+              <tr class="delta"><td>Δ vs. best baseline</td><td>+1.68</td><td>+0.37</td><td>−2.31</td><td>−0.17</td><td>+0.35</td><td>+0.78</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tbl-note">PSNR (dB), best in each column highlighted. From Tables 4 and 5 of the paper, which also report SSIM, unseen mixtures, real-world out-of-distribution images, object detection and ablations.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="abstract">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Abstract</span>
+      </div>
+      <div class="prose">
+        <p>All-in-one image restoration (AIR) commonly represents degradation information using globally pooled conditions, which do not directly encode where corruption occurs. We investigate whether the spatial granularity and alignment of a learned condition provide information beyond task-level degradation identity. Under a shared restoration backbone, preserving the native spatial arrangement of the condition improves four-task average PSNR from 23.52 to 26.90 dB, whereas spatial shuffling reduces it to 22.10 dB. Factorial prior-swap controls further show that the learned condition contains both degradation-specific and scene-aligned information. Motivated by these findings, we propose DAIR, which extracts a spatially resolved Structured Degradation Prior (SDP) and uses it for feature routing, corruption localization, and spatial modulation. Under our unified six-task protocol, DAIR obtains 28.15 dB average PSNR, outperforming the strongest tested baseline by 1.34 dB. On two held-out mixtures of seen degradation families, it improves the strongest tested baseline by 1.47 dB. DAIR also improves downstream detection by 4.0 AP50:95 over PromptIR, without requiring an externally supplied task label at inference.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="citation">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Citation</span>
+        <h2>BibTeX</h2>
+      </div>
+      <div class="bib">
+        <button class="btn sm" id="copy-bib" type="button">Copy</button>
+<pre id="bibtex">@inproceedings{sharif2027dair,
+  title     = {Spatially Resolved Priors for All-in-One Image Restoration},
+  author    = {Sharif, SMA and Rehman, Abdur and Dharejo, Fayaz Ali and Timofte, Radu and Naqvi, Rizwan Ali},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  year      = {2027}
+}</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>DAIR · AAAI 2027 · Code under the MIT license</span>
+    <span>Contact: <a href="mailto:apuism@gmail.com">apuism@gmail.com</a> · Also see <a href="https://github.com/sharif-apu/LSD-TFFormer">LSD &amp; TFFormer</a></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* before/after slider */
+  var NAMES = { lowlight: "Low-light", haze: "Haze", snow: "Snow", rain: "Rain" };
+  var cmp = $("#demo-compare");
+  function show(k) {
+    var pos = cmp.style.getPropertyValue("--pos") || "50%";
+    cmp.innerHTML =
+      '<div class="layer out"><img alt="DAIR output, ' + NAMES[k] + '" src="assets/samples/' + k + '_out.jpg" width="512" height="512"></div>' +
+      '<div class="layer in"><img alt="Degraded input, ' + NAMES[k] + '" src="assets/samples/' + k + '_in.jpg" width="512" height="512"></div>' +
+      '<span class="tag l">Input · ' + NAMES[k] + '</span><span class="tag r">DAIR</span><div class="handle"></div>' +
+      '<input type="range" min="0" max="100" value="' + parseFloat(pos) + '" aria-label="Reveal DAIR output, ' + NAMES[k] + '">';
+    var r = $("input", cmp);
+    r.addEventListener("input", function () { cmp.style.setProperty("--pos", r.value + "%"); });
+  }
+  $$(".chip").forEach(function (c) {
+    c.addEventListener("click", function () {
+      $$(".chip").forEach(function (o) { o.setAttribute("aria-pressed", String(o === c)); });
+      show(c.dataset.k);
+    });
+  });
+  show("lowlight");
+  ["haze", "snow", "rain"].forEach(function (k) { ["in", "out"].forEach(function (s) { var i = new Image(); i.src = "assets/samples/" + k + "_" + s + ".jpg"; }); });
+
+  /* conditioning ladder (Table 2, four-task average PSNR) */
+  var LO = 20, HI = 28;
+  var ROWS = [
+    { lab: "Global (1×1)", v: 23.52, cls: "", note: "Prior pooled to a single vector" },
+    { lab: "Coarse (4×4)", v: 24.11, cls: "", note: "Prior pooled to a 4×4 grid" },
+    { lab: "Full-res, shuffled", v: 22.10, cls: "mute", note: "Full resolution, spatial positions permuted" },
+    { lab: "<b>Full-res, aligned</b>", v: 26.90, cls: "hi", note: "DAIR: full resolution, aligned with the image" }
+  ];
+  var ladder = $("#ladder");
+  ROWS.forEach(function (d) {
+    var row = document.createElement("div");
+    row.className = "bar-row " + d.cls;
+    row.innerHTML = '<span class="lab">' + d.lab + '</span><span class="bar-track"><span class="bar-fill" style="width:' +
+      ((d.v - LO) / (HI - LO) * 100).toFixed(2) + '%"></span></span><span class="val">' + d.v.toFixed(2) + '</span>';
+    row.dataset.tip = d.note + ": " + d.v.toFixed(2) + " dB";
+    ladder.appendChild(row);
+  });
+  var track = $(".bar-track", ladder);
+  var ref = document.createElement("div");
+  ref.className = "ref";
+  ref.innerHTML = "<span>GT task label (global) 25.53</span>";
+  ladder.appendChild(ref);
+  function placeRef() {
+    var lr = ladder.getBoundingClientRect(), tr = track.getBoundingClientRect();
+    ref.style.left = (tr.left - lr.left + (25.53 - LO) / (HI - LO) * tr.width) + "px";
+  }
+  placeRef(); window.addEventListener("resize", placeRef);
+
+  var tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; document.body.appendChild(tip);
+  $$(".bar-row", ladder).forEach(function (row) {
+    row.addEventListener("mousemove", function (e) {
+      tip.textContent = row.dataset.tip; tip.hidden = false;
+      var x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+      tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px";
+    });
+    row.addEventListener("mouseleave", function () { tip.hidden = true; });
+  });
+
+  /* table tabs */
+  $$(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      $$(".seg button").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); $("#" + o.dataset.t).hidden = o !== b; });
+    });
+  });
+
+  /* copy bibtex */
+  $("#copy-bib").addEventListener("click", function () {
+    var b = this, t = $("#bibtex").textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () {
+      b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1600);
+    }, function () {
+      var r = document.createRange(); r.selectNodeContents($("#bibtex"));
+      var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    });
+  });
+})();
+</script>
+</body>
+</html>

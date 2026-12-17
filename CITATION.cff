@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: "If you use DAIR, please cite the paper below."
+title: "DAIR: Spatially Resolved Priors for All-in-One Image Restoration"
+type: software
+repository-code: "https://github.com/sharif-apu/DAIR"
+url: "https://sharif-apu.github.io/DAIR/"
+license: MIT
+keywords:
+  - all-in-one image restoration
+  - degradation prior
+  - image restoration
+  - computer vision
+authors:
+  - given-names: S M A
+    family-names: Sharif
+    affiliation: Opt-AI Inc.
+  - given-names: Abdur
+    family-names: Rehman
+    affiliation: Opt-AI Inc.
+  - given-names: Fayaz Ali
+    family-names: Dharejo
+    affiliation: University of Würzburg
+  - given-names: Radu
+    family-names: Timofte
+    affiliation: University of Würzburg
+  - given-names: Rizwan Ali
+    family-names: Naqvi
+    affiliation: Sejong University
+preferred-citation:
+  type: conference-paper
+  title: "Spatially Resolved Priors for All-in-One Image Restoration"
+  authors:
+    - given-names: S M A
+      family-names: Sharif
+    - given-names: Abdur
+      family-names: Rehman
+    - given-names: Fayaz Ali
+      family-names: Dharejo
+    - given-names: Radu
+      family-names: Timofte
+    - given-names: Rizwan Ali
+      family-names: Naqvi
+  collection-title: "Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)"
+  conference:
+    name: "AAAI 2027"
+  year: 2027
+  url: "https://arxiv.org/abs/2509.17792"
+  identifiers:
+    - type: other
+      value: "arXiv:2509.17792"
+      description: arXiv preprint

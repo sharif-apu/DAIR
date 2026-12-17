@@ -1,0 +1,8 @@
+torch>=2.0
+torchvision>=0.15
+einops
+numpy
+pillow
+pyyaml
+piq            # SSIM term of the training loss
+tensorboard     # training logs

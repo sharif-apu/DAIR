@@ -1,0 +1,28 @@
+# DAIR, compound five-degradation setting on CDD-11 (paper Table 5).
+# Only the restoration network is trained here; it reuses the SDP from the
+# 6D setting (the paper trains the SDP once):
+#   python train.py --config configs/train_5d.yaml --stage restorer --sdp-weights weights/dair_6d.pth
+# Haze+Snow and Low-light+Rain are held out for the unseen-mixture test.
+name: dair_5d
+output_dir: experiments
+seed: 0
+batch_size: 4
+num_workers: 4
+log_every: 100
+save_every: 25000
+
+data:
+  root: /path/to/CDD-11_train         # <root>/<folder>/{inputImages,gtImages}/
+  patch_size: 256
+  resize_labels: []
+  tasks:
+    - {folder: haze_rain,      label: 6,  samples: null}
+    - {folder: low_haze,       label: 8,  samples: null}
+    - {folder: low_haze_rain,  label: 9,  samples: null}
+    - {folder: low_haze_snow,  label: 7,  samples: null}
+    - {folder: low_snow,       label: 10, samples: null}
+
+restorer:
+  steps: 300000
+  lr: 1.0e-5
+  plateau_every: 2500

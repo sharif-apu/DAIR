@@ -1,0 +1,33 @@
+# DAIR, common six-degradation setting (paper Table 4).
+name: dair_6d
+output_dir: experiments
+seed: 0
+batch_size: 4
+num_workers: 4
+log_every: 100
+save_every: 25000
+
+data:
+  root: /path/to/DAIR_train          # <root>/<folder>/{inputImages,gtImages}/
+  patch_size: 256
+  resize_labels: [0]                  # low-light images are resized to 256, not cropped
+  # samples: resample each task to this many pairs (null = use every pair once).
+  tasks:
+    - {folder: LLIE,       label: 0, samples: 50000}
+    - {folder: Dehazing,   label: 1, samples: 50000}
+    - {folder: Denoising,  label: 2, samples: 50000}
+    - {folder: Desnowing,  label: 3, samples: 50000}
+    - {folder: Deblurring, label: 4, samples: null}
+    - {folder: Deraining,  label: 5, samples: null}
+
+sdp:                                  # stage 1 (trained once, shared by all settings)
+  steps: 200000
+  lr: 1.0e-5
+  beta_max: 0.3                       # KL weight, linearly annealed over the stage
+  lambda_con: 0.01                    # supervised contrastive weight
+  temperature: 0.1
+
+restorer:                             # stage 2
+  steps: 500000
+  lr: 1.0e-5
+  plateau_every: 2500                 # ReduceLROnPlateau on the mean loss of this window
