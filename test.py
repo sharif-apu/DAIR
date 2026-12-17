@@ -1,6 +1,9 @@
 """Restore images with a trained DAIR model.
 
-    python test.py --weights weights/dair_6d.pth --input <dir> --output results/
+    python test.py --weights 6d --input <dir> --output results/
+
+--weights takes 6d or 5d (released weights, downloaded once to weights/) or a
+path to a .pth file.
 
 <dir> can hold images directly or one sub-folder per test set; the folder
 structure is mirrored under --output.
@@ -40,7 +43,7 @@ def save_map(deg, size, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--weights", required=True)
+    ap.add_argument("--weights", required=True, help="6d, 5d, or a path to a .pth file")
     ap.add_argument("--input", required=True)
     ap.add_argument("--output", required=True)
     ap.add_argument("--resize", type=int, nargs=2, metavar=("W", "H"),

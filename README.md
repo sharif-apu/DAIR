@@ -4,7 +4,7 @@
 
 **AAAI 2027**
 
-[**Project Page**](https://sharif-apu.github.io/DAIR/) · [**Paper**](https://arxiv.org/abs/2509.17792) · [**Weights**](https://github.com/sharif-apu/DAIR/releases) · [**Results**](#results) · [**Citation**](#citation)
+[**Project Page**](https://sharif-apu.github.io/DAIR/) · [**Paper**](https://arxiv.org/abs/2509.17792) · [**Weights**](https://github.com/sharif-apu/DAIR/releases/tag/v1.0) · [**Results**](#results) · [**Citation**](#citation)
 
 [![Project Page](https://img.shields.io/badge/Project-Page-0b7285.svg)](https://sharif-apu.github.io/DAIR/)
 [![arXiv](https://img.shields.io/badge/arXiv-2509.17792-b31b1b.svg)](https://arxiv.org/abs/2509.17792)
@@ -46,18 +46,20 @@ pip install -r requirements.txt
 
 ## Pretrained weights
 
-Download from the [releases page](https://github.com/sharif-apu/DAIR/releases) into `weights/`.
+Hosted on the [v1.0 release](https://github.com/sharif-apu/DAIR/releases/tag/v1.0). `test.py` downloads them into `weights/` the first time you pass `--weights 6d` or `--weights 5d`, and checks the SHA-256.
 
 | Model | File | Paper | SHA-256 |
 |---|---|---|---|
-| Six degradations (6D) | `dair_6d.pth` | Table 4 | `462aeb2bae32b04aeca8679afa6502cfc5f14a1f5f9c19f808836921f69890cb` |
-| Compound degradations (5D) | `dair_5d.pth` | Table 5 | `cb042f89d6aba5bf45f05a35358e0392932127f6a867bd221541b6a14989e440` |
+| Six degradations (6D) | [`dair_6d.pth`](https://github.com/sharif-apu/DAIR/releases/download/v1.0/dair_6d.pth) | Table 4 | `462aeb2bae32b04aeca8679afa6502cfc5f14a1f5f9c19f808836921f69890cb` |
+| Compound degradations (5D) | [`dair_5d.pth`](https://github.com/sharif-apu/DAIR/releases/download/v1.0/dair_5d.pth) | Table 5 | `cb042f89d6aba5bf45f05a35358e0392932127f6a867bd221541b6a14989e440` |
 
 ## Inference
 
 ```bash
-python test.py --weights weights/dair_6d.pth --input path/to/images --output results/
+python test.py --weights 6d --input path/to/images --output results/
 ```
+
+- `--weights` takes `6d`, `5d`, or a path to a `.pth` file (for example your own `experiments/<name>/dair_final.pth`).
 
 - `--input` can hold images directly or one sub-folder per test set; the structure is mirrored under `--output`.
 - Images of any size work: they are padded to a multiple of 8 and cropped back.
@@ -86,6 +88,8 @@ python train.py --config configs/train_6d.yaml --stage restorer \
 # Compound (5D): reuse the 6D SDP and train only the restoration network
 python train.py --config configs/train_5d.yaml --stage restorer --sdp-weights weights/dair_6d.pth
 ```
+
+The 5D command expects `weights/dair_6d.pth`; run `test.py --weights 6d` once, or download it from the release.
 
 Resume either stage with `--resume experiments/<name>/{sdp,restorer}_last.pth`. The final model is saved as `experiments/<name>/dair_final.pth` and loads directly with `test.py`. Datasets, splits and the evaluation protocol are described in the paper and its supplementary material.
 
